@@ -1,0 +1,61 @@
+{% extends "tasks/base.html" %}
+{% block title %}My Tasks{% endblock %}
+{% block content %}
+<h1>My Tasks</h1>
+
+<form method="get" class="filter-bar">
+    <input type="text" name="q" placeholder="Search title..." value="{{ request.GET.q }}">
+    <select name="status">
+        <option value="">All statuses</option>
+        {% for value, label in status_choices %}
+            <option value="{{ value }}" {% if request.GET.status == value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+    </select>
+    <select name="priority">
+        <option value="">All priorities</option>
+        {% for value, label in priority_choices %}
+            <option value="{{ value }}" {% if request.GET.priority == value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+    </select>
+    <button type="submit">Filter</button>
+</form>
+
+{% if tasks %}
+<table class="task-table">
+    <thead>
+        <tr><th>Title</th><th>Priority</th><th>Status</th><th>Due</th><th>Actions</th></tr>
+    </thead>
+    <tbody>
+        {% for task in tasks %}
+        <tr class="{% if task.is_overdue %}overdue{% endif %}">
+            <td>{{ task.title }}</td>
+            <td><span class="badge badge-{{ task.priority|lower }}">{{ task.get_priority_display }}</span></td>
+            <td>{{ task.get_status_display }}</td>
+            <td>{{ task.due_date|default:"—" }}</td>
+            <td class="actions">
+                <form action="{% url 'task_toggle' task.pk %}" method="post" class="inline-form">
+                    {% csrf_token %}
+                    <button type="submit" class="link-button">
+                        {% if task.status == "COMPLETED" %}Reopen{% else %}Complete{% endif %}
+                    </button>
+                </form>
+                <a href="{% url 'task_update' task.pk %}">Edit</a>
+                <a href="{% url 'task_delete' task.pk %}" class="danger">Delete</a>
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+{% if is_paginated %}
+<div class="pagination">
+    {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}">Prev</a>{% endif %}
+    <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+    {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}">Next</a>{% endif %}
+</div>
+{% endif %}
+
+{% else %}
+<p>No tasks yet. <a href="{% url 'task_create' %}">Create your first one.</a></p>
+{% endif %}
+{% endblock %}
